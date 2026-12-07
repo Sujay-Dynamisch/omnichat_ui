@@ -1,6 +1,6 @@
 name: omnichat_ui
 description: A complete AI chat app in one Flutter widget. Streaming, saved conversations, any provider (OpenAI, Anthropic, Gemini, Ollama), and fully customizable styles.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/Sujay-Dynamisch/omnichat_ui
 topics:
   - ai
@@ -10,16 +10,18 @@ topics:
   - widget
 
 environment:
-  sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  cupertino_ui: ^1.1.7
   file_picker: ^13.4.1
   gpt_markdown: ^1.4.1
   http: ^1.6.0
   image_picker: ^1.2.4
+  material_ui: ^1.12.0
   material_symbols_icons: ^4.2960.0
   shared_preferences: ^2.5.6
 

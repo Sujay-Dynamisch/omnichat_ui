@@ -1,11 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models.dart';
 import '../style.dart';
+import 'compat.dart';
 
 /// Largest file the built-in pickers accept.
 const maxAttachmentBytes = 20 * 1024 * 1024;
@@ -111,9 +112,11 @@ Future<List<ChatAttachment>> showAttachMenu({
     barrierLabel: 'Close',
     barrierColor: Colors.black.withValues(alpha: 0.08),
     transitionDuration: const Duration(milliseconds: 180),
-    pageBuilder: (context, _, _) => _AboveAnchor(
-      anchor: anchor,
-      child: _AttachMenuCard(actions: actions, style: style),
+    pageBuilder: (context, _, _) => MaterialUiScope(
+      child: _AboveAnchor(
+        anchor: anchor,
+        child: _AttachMenuCard(actions: actions, style: style),
+      ),
     ),
     transitionBuilder: (context, anim, _, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);

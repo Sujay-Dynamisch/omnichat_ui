@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
@@ -10,25 +10,24 @@ import '../store.dart';
 import '../style.dart';
 import 'attachments.dart';
 import 'brand.dart';
+import 'compat.dart';
 import 'parts.dart';
 
 /// Builds one message. [defaultView] is the built-in rendering: return it,
 /// wrap it, or replace it entirely.
-typedef OmniMessageBuilder =
-    Widget Function(
-      BuildContext context,
-      ChatMessage message,
-      Widget defaultView,
-    );
+typedef OmniMessageBuilder = Widget Function(
+  BuildContext context,
+  ChatMessage message,
+  Widget defaultView,
+);
 
 /// Builds a section of the chat (header, composer, empty state, sidebar).
 /// [defaultView] is the built-in version: return it, wrap it, or replace it.
-typedef OmniSlotBuilder =
-    Widget Function(
-      BuildContext context,
-      OmniChatController controller,
-      Widget defaultView,
-    );
+typedef OmniSlotBuilder = Widget Function(
+  BuildContext context,
+  OmniChatController controller,
+  Widget defaultView,
+);
 
 /// A complete AI chat app in one widget: streaming replies, saved
 /// conversations with a searchable sidebar, model picker, markdown and code
@@ -171,9 +170,10 @@ class _OmniChatState extends State<OmniChat> {
       var end = _scroll.position.maxScrollExtent;
       final box = _turn.currentContext?.findRenderObject();
       if (toTurn && box != null && box.attached) {
-        end = RenderAbstractViewport.of(
-          box,
-        ).getOffsetToReveal(box, 0).offset.clamp(0.0, end);
+        end = RenderAbstractViewport.of(box)
+            .getOffsetToReveal(box, 0)
+            .offset
+            .clamp(0.0, end);
       }
       if (animate) {
         _scroll.animateTo(
@@ -270,13 +270,15 @@ class _OmniChatState extends State<OmniChat> {
       fontFamily: style.fontFamily,
       splashFactory: InkSparkle.splashFactory,
     );
-    return Theme(
-      data: theme,
-      child: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, box) =>
-              _layout(context, style, box.maxWidth >= 900),
+    return MaterialUiScope(
+      child: Theme(
+        data: theme,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => LayoutBuilder(
+            builder: (context, box) =>
+                _layout(context, style, box.maxWidth >= 900),
+          ),
         ),
       ),
     );

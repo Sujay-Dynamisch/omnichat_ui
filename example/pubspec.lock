@@ -414,7 +414,7 @@ packages:
     source: hosted
     version: "4.2960.0"
   material_ui:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: material_ui
       sha256: "222670e8b0340f8dd873b21e7a5fcc7fd1872402faa3b21848cd6d96366a3c88"
@@ -443,7 +443,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "0.1.0"
+    version: "0.2.0"
   package_config:
     dependency: transitive
     description:

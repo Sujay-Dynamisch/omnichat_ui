@@ -87,13 +87,13 @@ A ready-made Cloudflare Worker proxy keeps your API key on the server, not in yo
 **1. Install**
 
 ```bash
-flutter pub add omnichat_ui
+flutter pub add omnichat_ui material_ui
 ```
 
 **2. Add the widget.** `DemoProvider` streams sample replies, so you can try the UI without an API key:
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:omnichat_ui/omnichat_ui.dart';
 
 void main() => runApp(MaterialApp(
@@ -324,6 +324,8 @@ Chats are saved on the device by default (`LocalChatStore`, which works on every
 | Android | iOS | Web | macOS | Windows | Linux |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+Requires **Flutter 3.47 or newer**. OmniChat is built on [`material_ui`](https://pub.dev/packages/material_ui), Flutter's new Material library, and works whether your app imports `package:material_ui/material_ui.dart` or the older `package:flutter/material.dart`. On Flutter 3.44 to 3.46, use `omnichat_ui: ^0.1.0`.
 
 <details>
 <summary><b>Setup for the photo and file pickers</b></summary>
