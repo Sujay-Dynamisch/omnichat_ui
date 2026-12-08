@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:omnichat_ui/omnichat_ui.dart';
+import 'package:omnichat_ui/src/widgets/highlight.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// A mock client that answers every request with [sse] as an event stream.
 http.Client sseClient(
@@ -247,6 +249,67 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('production hardening', () {
+    test('a server that never answers times out with a clear error', () {
+      final never = MockClient.streaming(
+        (_, _) => Completer<http.StreamedResponse>().future,
+      );
+      expect(
+        sseData(
+          never,
+          http.Request('POST', Uri.parse('https://x.dev')),
+          responseTimeout: const Duration(milliseconds: 50),
+        ).toList(),
+        throwsA(
+          isA<ChatProviderException>().having(
+            (e) => e.message,
+            'message',
+            contains('too long'),
+          ),
+        ),
+      );
+    });
+
+    test('HTML error pages are not dumped into the chat', () async {
+      final p = OpenAIProvider(
+        apiKey: 'k',
+        client: sseClient('<html>${'x' * 5000}</html>', status: 502),
+      );
+      expect(
+        p.streamReply([
+          ChatMessage(role: ChatRole.user, content: 'x'),
+        ], model: 'm').join(),
+        throwsA(
+          isA<ChatProviderException>().having(
+            (e) => e.message,
+            'message',
+            'Request failed (502)',
+          ),
+        ),
+      );
+    });
+
+    test('LocalChatStore keeps only the most recent chats', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalChatStore(maxConversations: 2);
+      final now = DateTime.now();
+      await store.save([
+        for (var i = 0; i < 3; i++)
+          Conversation(title: 'c$i')..updatedAt = now.add(Duration(minutes: i)),
+      ]);
+      expect(
+        (await store.load()).map((c) => c.title),
+        unorderedEquals(['c1', 'c2']),
+      );
+    });
+
+    test('code blocks are syntax highlighted', () {
+      final spans = highlightCode('final x = 1;', 'dart', Brightness.light);
+      expect(spans.length, greaterThan(1));
+      expect(highlightCode('plain', 'nope', Brightness.light), hasLength(1));
     });
   });
 

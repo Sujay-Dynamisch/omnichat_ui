@@ -63,8 +63,28 @@ class ChatProviderException implements Exception {
 
 /// Sends [request] and yields the `data:` payloads of a Server-Sent Events
 /// response. Shared by the built-in providers.
-Stream<String> sseData(http.Client client, http.Request request) async* {
-  final response = await client.send(request);
+///
+/// Fails with a [ChatProviderException] when the server doesn't answer within
+/// [responseTimeout], when the reply stalls for longer than [idleTimeout], or
+/// when the connection can't be made.
+Stream<String> sseData(
+  http.Client client,
+  http.Request request, {
+  Duration responseTimeout = const Duration(seconds: 60),
+  Duration idleTimeout = const Duration(seconds: 90),
+}) async* {
+  final http.StreamedResponse response;
+  try {
+    response = await client.send(request).timeout(responseTimeout);
+  } on TimeoutException {
+    throw ChatProviderException(
+      'The server took too long to respond. Please try again.',
+    );
+  } on http.ClientException catch (e) {
+    throw ChatProviderException(
+      'Could not connect. Check your internet connection. (${e.message})',
+    );
+  }
   if (response.statusCode >= 400) {
     final body = await response.stream.bytesToString();
     throw ChatProviderException(
@@ -72,7 +92,16 @@ Stream<String> sseData(http.Client client, http.Request request) async* {
       statusCode: response.statusCode,
     );
   }
-  yield* parseSse(response.stream.transform(utf8.decoder));
+  final body = response.stream.timeout(
+    idleTimeout,
+    onTimeout: (sink) {
+      sink.addError(
+        ChatProviderException('The reply stopped arriving. Please try again.'),
+      );
+      sink.close();
+    },
+  );
+  yield* parseSse(body.transform(utf8.decoder));
 }
 
 /// Extracts `data:` payloads from a stream of SSE text, skipping `[DONE]`.
@@ -107,5 +136,9 @@ String _errorMessage(String body, int status) {
   } on FormatException {
     // Fall through to the raw body.
   }
-  return body.isEmpty ? 'Request failed ($status)' : '$body ($status)';
+  // Non-JSON bodies are often whole HTML error pages: keep them short.
+  final text = body.trim();
+  if (text.isEmpty || text.startsWith('<')) return 'Request failed ($status)';
+  final short = text.length > 200 ? '${text.substring(0, 200)}...' : text;
+  return '$short ($status)';
 }

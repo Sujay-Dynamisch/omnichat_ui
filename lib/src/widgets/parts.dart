@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -11,6 +11,8 @@ import '../models.dart';
 import '../style.dart';
 import 'attachments.dart';
 import 'brand.dart';
+import 'compat.dart';
+import 'highlight.dart';
 
 /// An icon button that copies [text] and briefly shows a check mark.
 class CopyButton extends StatefulWidget {
@@ -88,6 +90,72 @@ class _ActionIcon extends StatelessWidget {
         padding: const EdgeInsets.all(6),
         child: Icon(icon, size: size, color: color),
       ),
+    ),
+  );
+}
+
+/// A bottom sheet built entirely by OmniChat, so it works whether the app
+/// uses the framework's Material library or material_ui. Slides up, closes
+/// on a tap outside or a swipe down, and uses the chat's colors and theme.
+Future<T?> _showSheet<T>({
+  required BuildContext context,
+  required OmniChatStyle style,
+  required WidgetBuilder builder,
+}) {
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  );
+  final dark = style.brightness == Brightness.dark;
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: Colors.black.withValues(alpha: 0.4),
+    transitionDuration: const Duration(milliseconds: 260),
+    pageBuilder: (ctx, _, _) => themes.wrap(
+      MaterialUiScope(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: GestureDetector(
+            onVerticalDragEnd: (d) {
+              if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(ctx);
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Material(
+                color: dark ? style.surface : Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(top: 12, bottom: 8),
+                      decoration: BoxDecoration(
+                        color: style.mutedText.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Builder(builder: builder),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (ctx, anim, _, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 1),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+      child: child,
     ),
   );
 }
@@ -272,10 +340,11 @@ class MarkdownBody extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-            child: SelectableText(
-              code,
+            child: SelectableText.rich(
+              TextSpan(children: highlightCode(code, name, style.brightness)),
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: 'JetBrainsMono',
+                package: 'gpt_markdown',
                 fontFamilyFallback: const ['Consolas', 'Menlo', 'Courier New'],
                 fontSize: 13.5,
                 height: 1.5,
@@ -322,42 +391,44 @@ class MessageView extends StatelessWidget {
   );
 
   /// Long-press actions, as in the Claude and ChatGPT apps.
-  Future<void> _menu(BuildContext context) => showModalBottomSheet<void>(
+  Future<void> _menu(BuildContext context) => _showSheet<void>(
     context: context,
-    showDragHandle: true,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Symbols.content_copy_rounded),
-            title: const Text('Copy'),
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: message.content));
-              Navigator.pop(ctx);
-            },
-          ),
-          if (message.role == ChatRole.user && !controller.isGenerating)
+    style: style,
+    builder: (ctx) => MaterialUiScope(
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             ListTile(
-              leading: const Icon(Symbols.edit_rounded),
-              title: const Text('Edit'),
+              leading: const Icon(Symbols.content_copy_rounded),
+              title: const Text('Copy'),
               onTap: () {
+                Clipboard.setData(ClipboardData(text: message.content));
                 Navigator.pop(ctx);
-                _edit(context);
               },
             ),
-          if (message.role == ChatRole.assistant &&
-              isLast &&
-              !controller.isGenerating)
-            ListTile(
-              leading: const Icon(Symbols.refresh_rounded),
-              title: const Text('Regenerate'),
-              onTap: () {
-                Navigator.pop(ctx);
-                controller.regenerate();
-              },
-            ),
-        ],
+            if (message.role == ChatRole.user && !controller.isGenerating)
+              ListTile(
+                leading: const Icon(Symbols.edit_rounded),
+                title: const Text('Edit'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _edit(context);
+                },
+              ),
+            if (message.role == ChatRole.assistant &&
+                isLast &&
+                !controller.isGenerating)
+              ListTile(
+                leading: const Icon(Symbols.refresh_rounded),
+                title: const Text('Regenerate'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.regenerate();
+                },
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -547,27 +618,29 @@ class _TextPromptState extends State<_TextPrompt> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: SizedBox(
-      width: 500,
-      child: TextField(
-        controller: _field,
-        autofocus: true,
-        minLines: 1,
-        maxLines: widget.maxLines,
+  Widget build(BuildContext context) => MaterialUiScope(
+    child: AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 500,
+        child: TextField(
+          controller: _field,
+          autofocus: true,
+          minLines: 1,
+          maxLines: widget.maxLines,
+        ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _field.text),
+          child: Text(widget.action),
+        ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _field.text),
-        child: Text(widget.action),
-      ),
-    ],
   );
 }
 
@@ -650,6 +723,7 @@ class _ComposerState extends State<Composer> {
 
   void _send() {
     if (widget.controller.isGenerating || !_canSend) return;
+    HapticFeedback.lightImpact();
     widget.controller.send(_text.text, attachments: List.of(_pending));
     _text.clear();
     setState(_pending.clear);

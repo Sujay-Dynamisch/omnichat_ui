@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The version the package is developed on, and the latest stable.
+        # The minimum supported version, and the latest stable.
         flutter: ['3.47.9', 'stable']
     steps:
       - uses: actions/checkout@v4
@@ -27,17 +27,23 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Check formatting
-        if: matrix.flutter != 'stable'
         run: dart format --output=none --set-exit-if-changed lib test example/lib
       - name: Analyze
-        # Newer Flutter versions deprecate package:flutter/material.dart in
-        # favor of material_ui. Those notices are infos and must not fail the
-        # build until the minimum supported Flutter version includes it.
-        run: flutter analyze ${{ matrix.flutter == 'stable' && '--no-fatal-infos' || '' }}
+        run: flutter analyze
       - name: Test
         run: flutter test
       - name: Check the package can be published
         run: flutter pub publish --dry-run
+
+  proxy:
+    name: Proxy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node proxy/worker.test.mjs
 
   example:
     name: Build example (web)

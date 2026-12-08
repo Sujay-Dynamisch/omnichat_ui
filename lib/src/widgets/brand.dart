@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The OmniChat logo, tinted with [color].
 /// Replace it with your own via `OmniChatStyle(logo: ...)`.

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import worker from './worker.js';
+let last;
+globalThis.fetch = async (url, init) => { last = { url, init }; return new Response('data: ok\n\n', { headers: { 'content-type': 'text/event-stream', 'set-cookie': 'x=1' } }); };
+const env = { APP_TOKEN: 'secret', UPSTREAM_KEY: 'sk-real', ALLOWED_MODELS: 'gpt-4o-mini' };
+const req = (path, { token = 'secret', body = { model: 'gpt-4o-mini' }, headers = {} } = {}) =>
+  new Request('https://p.dev' + path, { method: 'POST', headers: { 'x-app-token': token, 'content-type': 'application/json', cookie: 'c=1', ...headers }, body: JSON.stringify(body) });
+let r;
+r = await worker.fetch(req('/v1/chat/completions'), env); assert.equal(r.status, 200);
+assert.equal(last.url, 'https://api.openai.com/v1/chat/completions');
+assert.equal(last.init.headers.get('authorization'), 'Bearer sk-real');
+assert.equal(last.init.headers.get('cookie'), null, 'cookie stripped');
+assert.equal(r.headers.get('set-cookie'), null, 'upstream cookie stripped');
+r = await worker.fetch(req('/v1/chat/completions', { token: 'wrong' }), env); assert.equal(r.status, 401);
+r = await worker.fetch(req('/v1/files'), env); assert.equal(r.status, 404, 'other endpoints blocked');
+r = await worker.fetch(req('/v1/chat/completions', { body: { model: 'gpt-5-pro' } }), env); assert.equal(r.status, 403, 'model allowlist');
+r = await worker.fetch(req('/v1/chat/completions'), { UPSTREAM_KEY: 'k' }); assert.equal(r.status, 500, 'no token = refuse');
+r = await worker.fetch(req('/v1/chat/completions'), { ...env, MAX_BODY_BYTES: '10' }); assert.equal(r.status, 413);
+r = await worker.fetch(req('/v1/chat/completions', { headers: { origin: 'https://evil.com' } }), { ...env, ALLOWED_ORIGINS: 'https://myapp.com' }); assert.equal(r.status, 403);
+r = await worker.fetch(req('/v1/chat/completions', { headers: { origin: 'https://myapp.com' } }), { ...env, ALLOWED_ORIGINS: 'https://myapp.com' }); assert.equal(r.headers.get('access-control-allow-origin'), 'https://myapp.com');
+const genv = { APP_TOKEN: 'secret', UPSTREAM_KEY: 'g', UPSTREAM: 'https://generativelanguage.googleapis.com', ALLOWED_MODELS: 'gemini-2.5-flash' };
+r = await worker.fetch(req('/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=leak'), genv); assert.equal(r.status, 200);
+assert.equal(last.url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse');
+assert.equal(last.init.headers.get('x-goog-api-key'), 'g');
+r = await worker.fetch(req('/v1/messages'), { APP_TOKEN: 'secret', UPSTREAM_KEY: 'a', UPSTREAM: 'https://api.anthropic.com', }); assert.equal(r.status, 200);
+assert.equal(last.init.headers.get('x-api-key'), 'a');
+console.log('proxy: all checks passed');
