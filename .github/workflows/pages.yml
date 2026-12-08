@@ -27,7 +27,7 @@ jobs:
           cache: true
       - run: flutter build web --release --base-href /omnichat_ui/
         working-directory: example
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: example/build/web
 
