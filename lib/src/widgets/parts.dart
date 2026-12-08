@@ -12,6 +12,7 @@ import '../style.dart';
 import 'attachments.dart';
 import 'brand.dart';
 import 'compat.dart';
+import 'highlight.dart';
 
 /// An icon button that copies [text] and briefly shows a check mark.
 class CopyButton extends StatefulWidget {
@@ -339,10 +340,11 @@ class MarkdownBody extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-            child: SelectableText(
-              code,
+            child: SelectableText.rich(
+              TextSpan(children: highlightCode(code, name, style.brightness)),
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: 'JetBrainsMono',
+                package: 'gpt_markdown',
                 fontFamilyFallback: const ['Consolas', 'Menlo', 'Courier New'],
                 fontSize: 13.5,
                 height: 1.5,
@@ -721,6 +723,7 @@ class _ComposerState extends State<Composer> {
 
   void _send() {
     if (widget.controller.isGenerating || !_canSend) return;
+    HapticFeedback.lightImpact();
     widget.controller.send(_text.text, attachments: List.of(_pending));
     _text.clear();
     setState(_pending.clear);

@@ -35,6 +35,16 @@ jobs:
       - name: Check the package can be published
         run: flutter pub publish --dry-run
 
+  proxy:
+    name: Proxy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node proxy/worker.test.mjs
+
   example:
     name: Build example (web)
     runs-on: ubuntu-latest

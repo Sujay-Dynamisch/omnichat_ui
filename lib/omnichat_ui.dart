@@ -8,7 +8,12 @@ export 'src/controller.dart';
 export 'src/models.dart';
 export 'src/providers/builtin_providers.dart';
 export 'src/providers/chat_provider.dart'
-    show ChatProvider, ChatProviderException, parseSse;
+    show
+        ChatProvider,
+        ChatProviderException,
+        parseSse,
+        sseData,
+        attachmentAsText;
 export 'src/store.dart';
 export 'src/style.dart';
 export 'src/widgets/attachments.dart'

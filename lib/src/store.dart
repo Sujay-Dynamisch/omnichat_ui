@@ -32,10 +32,17 @@ class InMemoryChatStore implements ChatStore {
 /// Works on Android, iOS, web, macOS, Windows and Linux.
 class LocalChatStore implements ChatStore {
   /// Creates a store. Use different [key]s to keep separate chat histories.
-  LocalChatStore({this.key = 'omnichat.conversations'});
+  LocalChatStore({
+    this.key = 'omnichat.conversations',
+    this.maxConversations = 200,
+  });
 
   /// The storage key.
   final String key;
+
+  /// How many chats to keep. When there are more, the ones updated longest
+  /// ago are dropped on save, so storage can't grow without limit.
+  final int maxConversations;
 
   @override
   Future<List<Conversation>> load() async {
@@ -54,9 +61,11 @@ class LocalChatStore implements ChatStore {
   @override
   Future<void> save(List<Conversation> conversations) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      key,
-      jsonEncode([for (final c in conversations) c.toJson()]),
-    );
+    final kept = conversations.length <= maxConversations
+        ? conversations
+        : ([...conversations]
+                ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)))
+              .take(maxConversations);
+    await prefs.setString(key, jsonEncode([for (final c in kept) c.toJson()]));
   }
 }

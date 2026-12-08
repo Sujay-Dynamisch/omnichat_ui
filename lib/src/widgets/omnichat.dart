@@ -616,7 +616,8 @@ class _OmniChatState extends State<OmniChat> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = turnStart; i < msgs.length; i++) item(i),
+                        for (var i = turnStart; i < msgs.length; i++)
+                          _Appear(key: ValueKey(msgs[i].id), child: item(i)),
                       ],
                     ),
                   ),
@@ -628,4 +629,23 @@ class _OmniChatState extends State<OmniChat> {
       ),
     );
   }
+}
+
+/// Fades and slides a new message in once, when it first appears.
+class _Appear extends StatelessWidget {
+  const _Appear({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 280),
+    curve: Curves.easeOutCubic,
+    builder: (context, t, child) => Opacity(
+      opacity: t,
+      child: Transform.translate(offset: Offset(0, 12 * (1 - t)), child: child),
+    ),
+    child: child,
+  );
 }

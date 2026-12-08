@@ -201,6 +201,18 @@ OmniChat(
 )
 ```
 
+The proxy is locked down by default:
+
+| Protection | How |
+|---|---|
+| No open proxy | Refuses to run until `APP_TOKEN` and `UPSTREAM_KEY` are set, and compares the token in constant time |
+| Only chat | Forwards only the provider's chat-streaming endpoint; every other path returns 404 |
+| No leaks | Forwards only the headers the provider needs, so cookies don't pass through in either direction |
+| Size limit | Rejects requests over `MAX_BODY_BYTES` (32 MB by default) |
+| Optional limits | `ALLOWED_MODELS` restricts which models can be used; `ALLOWED_ORIGINS` restricts which websites can call it |
+
+For a public app, also add Cloudflare rate limiting in front of the worker, since a token shipped in an app can still be extracted.
+
 <br>
 
 ## 🎨 Make it yours
